@@ -10,7 +10,7 @@ A personal second brain laid out like a classifieds index: boards of short, edit
    - `DATABASE_URL`: reference the Postgres service's `DATABASE_URL` (`${{Postgres.DATABASE_URL}}`)
    - `APP_PASSWORD`: the password you'll sign in with
    - `SESSION_SECRET`: a long random string (for example the output of `openssl rand -hex 32`)
-   - `ANTHROPIC_API_KEY` (optional): turns on Brain dump sorting. Create a key at console.anthropic.com. Each sort costs about a cent.
+   - `ANTHROPIC_API_KEY` (optional): turns on Brain dump sorting. Create a key at console.anthropic.com. Each sort costs a few cents.
 4. App service → **Settings → Networking → Generate domain**.
 5. Open the domain and sign in.
 
