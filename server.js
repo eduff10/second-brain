@@ -100,6 +100,66 @@ app.delete('/api/:col/:id', async (req, res, next) => {
   catch (e) { next(e); }
 });
 
+/* brain dump: Claude splits messy text into posts and suggests where each goes */
+const Anthropic = require('@anthropic-ai/sdk');
+const claude = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+const SORT_SYSTEM = `You sort a person's brain dump into their second brain, a set of boards holding short posts.
+Split the dump into separate items: one item per task, follow-up, idea or note. Keep related sentences together; don't split one thought in two, and don't invent items that aren't there.
+For each item:
+- title: a short, plain line the person would write themselves, starting with the action where there is one ("Call Sam about the deal memo"). Under 80 characters.
+- body: any extra detail from the dump that doesn't fit the title, or "" if none. Keep their words.
+- board: the id of the best board, using the board descriptions. Use the inbox board only when nothing fits.
+- tag: a project tag in lowercase-with-dashes, without #, only for side projects on the Projects board. Reuse an existing tag when it matches. Otherwise "".
+- due: a date as YYYY-MM-DD when the item names or clearly implies one ("Friday", "next week", "by the 20th"), resolved against today's date. Otherwise "".`;
+
+app.post('/api/sort', async (req, res) => {
+  if (!claude) return res.status(503).json({ error: 'Add ANTHROPIC_API_KEY in Railway → Variables to turn on sorting.', setup: true });
+  const { text, boards, tags, today } = req.body || {};
+  if (typeof text !== 'string' || !text.trim() || text.length > 20000 || !Array.isArray(boards) || !boards.length)
+    return res.status(400).json({ error: 'Nothing to sort' });
+  const list = boards.filter(b => b && ID.test(b.id)).slice(0, 50).map(b => ({ id: b.id, name: String(b.name || '').slice(0, 60), description: String(b.desc || '').slice(0, 200) }));
+  const ids = list.map(b => b.id);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : new Date().toISOString().slice(0, 10);
+  const weekday = new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+  const schema = {
+    type: 'object', additionalProperties: false, required: ['posts'],
+    properties: { posts: { type: 'array', items: {
+      type: 'object', additionalProperties: false, required: ['title', 'body', 'board', 'tag', 'due'],
+      properties: { title: { type: 'string' }, body: { type: 'string' }, board: { type: 'string', enum: ids }, tag: { type: 'string' }, due: { type: 'string' } } } } },
+  };
+  try {
+    const msg = await claude.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+      system: SORT_SYSTEM,
+      messages: [{ role: 'user', content:
+        `Today is ${weekday}, ${day}.\n\nBoards:\n${JSON.stringify(list, null, 1)}\n\nExisting project tags: ${JSON.stringify((Array.isArray(tags) ? tags : []).filter(t => typeof t === 'string').slice(0, 100))}\n\n<dump>\n${text}\n</dump>` }],
+    });
+    if (msg.stop_reason === 'refusal') return res.status(422).json({ error: "Claude couldn't sort this one. Try rewording it." });
+    if (msg.stop_reason === 'max_tokens') return res.status(422).json({ error: 'That dump is too long to sort at once. Try half of it.' });
+    const out = msg.content.find(b => b.type === 'text');
+    const parsed = JSON.parse(out ? out.text : '{}');
+    const clean = (Array.isArray(parsed.posts) ? parsed.posts : []).map(p => ({
+      title: String(p.title || '').trim().slice(0, 200),
+      body: String(p.body || '').trim(),
+      board: ids.includes(p.board) ? p.board : ids[0],
+      tag: String(p.tag || '').toLowerCase().replace(/^#/, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40),
+      due: /^\d{4}-\d{2}-\d{2}$/.test(p.due || '') ? p.due : '',
+    })).filter(p => p.title);
+    res.json({ posts: clean });
+  } catch (e) {
+    console.error('Sort failed:', e.status || '', e.message);
+    const status = e instanceof Anthropic.AuthenticationError ? 'The Anthropic API key was rejected. Check ANTHROPIC_API_KEY in Railway.'
+      : e instanceof Anthropic.RateLimitError ? 'Claude is busy. Try again in a minute.'
+      : e instanceof SyntaxError ? "Claude's answer came back garbled. Try again."
+      : "Couldn't reach Claude. Try again.";
+    res.status(502).json({ error: status });
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
 

@@ -176,6 +176,31 @@ main:focus-visible{outline:none}
 textarea.f{height:auto;min-height:32px;padding:6px 10px;resize:none;line-height:1.45;display:block;overflow:hidden}
 :is(textarea.f):focus{outline:none;border-color:var(--fg-3);box-shadow:0 0 0 3px var(--hover)}
 
+/* brain dump */
+.dump{max-width:860px}
+.dump .desc{margin:-8px 0 16px;max-width:60ch}
+textarea.f.dumptext{min-height:min(48dvh,420px);padding:12px 14px;font-size:15px;line-height:1.6;overflow:auto;resize:vertical}
+.dumpbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.dumpbar .hint{margin:0}
+.dumperr{font-size:13px;color:var(--danger);margin-top:12px}
+.dumpsetup{font-size:13px;color:var(--fg-2);margin-top:12px;padding:12px;border:1px solid var(--line-2);border-radius:var(--r)}
+.drows{border-top:1px solid var(--line);margin-top:8px}
+.drow{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 140px 150px;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.ck{display:grid;place-items:center;height:32px;cursor:pointer}
+.drow input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.drow .tcell{display:grid;gap:2px;min-width:0}
+.drow .tcell .b{font-size:12px;color:var(--fg-3);padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .tagin{position:relative}
+.drow .tagin span{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--fg-3);pointer-events:none}
+.drow .tagin input{padding-left:20px}
+.drow.off :is(.tcell,select,.tagin,input[type=date]){opacity:.45}
+.dhead{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 140px 150px;gap:8px;font-size:12px;color:var(--fg-3);padding:0 0 6px}
+.dhead span:nth-child(n+2){padding-left:10px}
+.dumplink{display:inline-block;font-size:13px;color:var(--fg-2);margin-top:8px}
+@media(hover:hover){.dumplink:hover{color:var(--fg)}}
+.sorting{margin-top:24px}
+.sorting .st{font-size:13px;color:var(--fg-2)}
+
 /* touch + phone */
 @media(pointer:coarse){textarea.f,input.f,select.f,.search input,.mrow input,.capture .lbl select{font-size:16px}}
 @media(max-width:720px){
@@ -198,6 +223,16 @@ textarea.f{height:auto;min-height:32px;padding:6px 10px;resize:none;line-height:
  textarea.f{min-height:40px;padding:9px 10px}
  .frow{grid-template-columns:minmax(0,1fr);padding-bottom:8px}.frow select{height:40px}
  .qrow{min-height:48px;padding:13px 4px;font-size:15px}
+ .dhead{display:none}
+ .drow{grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);row-gap:8px;padding:12px 0}
+ .drow .tcell{grid-column:2/-1}
+ .drow select{grid-column:2/-1}
+ .drow input[type=checkbox]{width:20px;height:20px}
+ .ck{height:44px;width:44px;margin:-2px 0 0 -12px}
+ .drow .tagin{grid-column:2}
+ .drow input[type=date]{grid-column:3}
+ .dumplink{min-height:44px;display:inline-flex;align-items:center;margin-top:4px}
+ .dumpbar .btn{flex:1}
  .editor{grid-template-columns:minmax(0,1fr);gap:24px}
  .doc .title{font-size:24px}
  .doc .body{min-height:30dvh}
@@ -220,6 +255,7 @@ textarea.f{height:auto;min-height:32px;padding:6px 10px;resize:none;line-height:
   <a class="brand" href="#home">Second brain</a>
   <nav aria-label="Main">
    <a href="#home" data-nav="home">Boards</a>
+   <a href="#dump" data-nav="dump">Brain dump</a>
    <a href="#review" data-nav="review">Review</a>
    <a href="#manage" data-nav="manage">Manage</a>
   </nav>
@@ -239,7 +275,7 @@ textarea.f{height:auto;min-height:32px;padding:6px 10px;resize:none;line-height:
 {
 const app=document.getElementById('app');
 const qEl=document.getElementById('q');
-const S={tag:null,tagBoard:null,migrating:false,boards:[],posts:[],ready:false,mode:'loading',filter:'open',db:null,err:null,slow:false};
+const S={dump:{text:'',items:null,busy:false,err:null,setup:false},tag:null,tagBoard:null,migrating:false,boards:[],posts:[],ready:false,mode:'loading',filter:'open',db:null,err:null,slow:false};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const now=()=>Date.now();
@@ -301,6 +337,7 @@ const route=()=>{const h=location.hash.slice(1)||'home';
  if(h.startsWith('post-'))return{v:'post',id:h.slice(5)};
  if(h==='manage')return{v:'manage'};
  if(h==='review')return{v:'review'};
+ if(h==='dump')return{v:'dump'};
  return{v:'home'}};
 const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
 const setTitle=t=>{document.title=t?`${t} · Second brain`:'Second brain'};
@@ -318,7 +355,8 @@ function home(){
   <textarea class="f" id="capText" rows="1" placeholder="Follow up with Sam on the deal memo" enterkeyhint="done" aria-describedby="capHint"></textarea><span class="sr" id="capHint">Paste several lines to use the first as the title and the rest as notes</span></div>
   <button class="btn primary" type="submit">Post</button>
  </form>
- <p class="hint"><kbd>n</kbd> new post · <kbd>/</kbd> search · <kbd>r</kbd> review · <kbd>j</kbd> <kbd>k</kbd> move through lists · paste several lines to add notes</p>
+ <a class="dumplink" href="#dump">Lots on your mind? Brain dump →</a>
+ <p class="hint"><kbd>n</kbd> new post · <kbd>/</kbd> search · <kbd>d</kbd> brain dump · <kbd>r</kbd> review · <kbd>j</kbd> <kbd>k</kbd> move through lists · paste several lines to add notes</p>
  ${(()=>{const t=today();const due=order(S.posts.filter(p=>stat(p)==='open'&&isDue(p)&&p.due<=t));return due.length?`<section class="strip" aria-labelledby="dueH"><h2 class="sec" id="dueH">Due <span class="num">${due.length}</span></h2><ul class="rows">${due.map(p=>rowHTML(p,true)).join('')}</ul></section>`:''})()}
  <div class="index">${sorted().map(b=>{
   const ps=order(postsIn(b.id).filter(p=>stat(p)==='open'));const top=ps.slice(0,8);
@@ -421,13 +459,68 @@ function review(){
  ${!pb?`<p class="ok">Add a board named Projects to track quiet projects</p>`:quiet.length?`<ul aria-label="Projects with no activity in 14 days">${quiet.map(([tg,u])=>`<li><button class="qrow" type="button" data-act="tagview" data-board="${esc(pb.id)}" data-tag="${esc(tg)}"><span class="t">#${esc(tg)}</span><span class="num">Last touched ${esc(relDate(u))}</span></button></li>`).join('')}</ul>`:`<p class="ok">Every tagged project moved in the last 14 days</p>`}</section>`;
 }
 
+function dump(){
+ setTitle('Brain dump');const D=S.dump;
+ if(!S.boards.length){app.innerHTML=`<div class="dump"><div class="head"><h1>Brain dump</h1></div><div class="empty"><p>Add your boards first, so there's somewhere to file things.</p><button class="btn primary" type="button" data-act="starter">Add my boards</button></div></div>`;return}
+ if(D.items){
+  const on=D.items.filter(x=>x.on).length;
+  app.innerHTML=`<div class="dump"><div class="head"><h1>Check and file</h1></div>
+  <p class="desc">${D.items.length?`Claude found ${plural(D.items.length,'post')}. Fix anything, untick what you don't want, then file them.`:'Claude didn’t find anything to file in that.'}</p>
+  ${D.items.length?`<div class="dhead" aria-hidden="true"><span></span><span>Title</span><span>Board</span><span>Project</span><span>Due</span></div>
+  <ul class="drows" aria-label="Suggested posts">${D.items.map((x,i)=>`<li class="drow${x.on?'':' off'}" data-i="${i}">
+   <label class="ck"><input type="checkbox" data-dk="on" ${x.on?'checked':''} aria-label="File “${esc(x.title)}”"></label>
+   <div class="tcell"><input class="f" data-dk="title" value="${esc(x.title)}" aria-label="Title">${x.body?`<span class="b" title="${esc(x.body)}">${esc(x.body.replace(/\s+/g,' '))}</span>`:''}</div>
+   <select class="f" data-dk="board" aria-label="Board">${boardOptions(x.board)}</select>
+   <div class="tagin"><span aria-hidden="true">#</span><input class="f" data-dk="tag" value="${esc(x.tag)}" placeholder="none" aria-label="Project tag" autocapitalize="off" spellcheck="false"></div>
+   <input class="f" type="date" data-dk="due" value="${esc(x.due)}" aria-label="Due date">
+  </li>`).join('')}</ul>`:''}
+  <div class="dumpbar">${D.items.length?`<button class="btn primary" type="button" data-act="file"${on?'':' disabled'}>${on?`File ${plural(on,'post')}`:'Nothing ticked'}</button>`:''}<button class="btn${D.items.length?' ghost':''}" type="button" data-act="backdump">Back to dump</button></div></div>`;
+  return}
+ app.innerHTML=`<div class="dump"><div class="head"><h1>Brain dump</h1></div>
+ <p class="desc">Type or paste everything on your mind, in any order. Claude splits it into posts and suggests a board, project and due date for each. Nothing saves until you check it.</p>
+ <label class="sr" for="dumpText">Brain dump</label>
+ <textarea class="f dumptext" id="dumpText" placeholder="Call Sam Friday about the deal memo. Silverweb needs a landing page. Renew car insurance before the 20th…" ${D.busy?'readonly':''}>${esc(D.text)}</textarea>
+ <div class="dumpbar"><button class="btn primary" type="button" data-act="sort"${D.busy?' disabled aria-busy="true"':''}>${D.busy?'Sorting…':'Sort it'}</button><p class="hint"><kbd>${/Mac|iP/.test(navigator.platform)?'⌘':'Ctrl'}</kbd> <kbd>↵</kbd> to sort</p></div>
+ ${D.setup?`<p class="dumpsetup" role="alert">Sorting needs an Anthropic API key. In Railway, open your service → Variables, add <code>ANTHROPIC_API_KEY</code>, and redeploy.</p>`:D.err?`<p class="dumperr" role="alert">${esc(D.err)}</p>`:''}
+ ${D.busy?`<div class="sorting" aria-live="polite"><p class="st">Claude is reading your dump…</p>${[82,64,74,58].map(w=>`<div class="sk" style="width:${w}%"></div>`).join('')}</div>`:''}</div>`;
+}
+async function sortDump(){
+ const D=S.dump;const el=document.getElementById('dumpText');if(el)D.text=el.value;
+ if(!D.text.trim()){el?.focus();return}
+ if(D.text.length>20000){D.err='That’s a lot. Sort it in two halves.';render();return}
+ D.busy=true;D.err=null;D.setup=false;render();
+ try{
+  const r=await fetch('/api/sort',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+   body:JSON.stringify({text:D.text,today:today(),boards:sorted().map(b=>({id:b.id,name:b.name,desc:b.description||''})),tags:[...new Set(S.posts.flatMap(p=>p.tags||[]))]})});
+  if(r.status===401){location.href='/login';return}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){D.setup=!!j.setup;D.err=j.error||'Couldn’t sort that. Try again.'}
+  else D.items=(j.posts||[]).map(x=>({...x,board:boardOf(x.board)?x.board:inbox().id,on:true}));
+ }catch(e){D.err='Couldn’t reach the server. Check your connection.'}
+ D.busy=false;
+ if(route().v==='dump'){render();(D.items?app.querySelector('.drow input.f'):document.getElementById('dumpText'))?.focus()}
+}
+async function fileDump(btn){
+ const D=S.dump;const picks=D.items.filter(x=>x.on&&x.title.trim());if(!picks.length)return;
+ btn.disabled=true;btn.textContent='Filing…';
+ const made=[];let failed=0;
+ for(const x of picks){const t=now();const p={id:uid(),boardId:boardOf(x.board)?x.board:inbox().id,title:x.title.trim().slice(0,200),body:x.body||'',tags:x.tag?[x.tag]:[],due:/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:null,status:'open',pinned:false,createdAt:t,updatedAt:t};
+  try{await store.put('posts',p);made.push(p)}catch(e){failed++;const i=S.posts.findIndex(q=>q.id===p.id);if(i>=0)S.posts.splice(i,1)}}
+ if(failed){D.items=D.items.filter(x=>!made.some(p=>p.title===x.title.trim().slice(0,200)));render();toast(`Filed ${made.length}, ${failed} didn’t save. Try again.`);return}
+ S.dump={text:'',items:null,busy:false,err:null,setup:false};
+ const boards=[...new Set(made.map(p=>boardOf(p.boardId)?.name))];
+ render();document.getElementById('dumpText')?.focus();
+ toast(`Filed ${plural(made.length,'post')}${boards.length<=3?` to ${boards.join(', ')}`:''}`,'Undo',async()=>{for(const p of made)await store.del('posts',p.id).catch(()=>{});render();toast('Undone')});
+}
+
 function skeleton(){app.innerHTML=`<div style="height:72px"></div><div class="index" aria-busy="true" aria-label="Loading boards">${[0,1,2].map(()=>`<div class="board"><div class="sk" style="width:35%;height:14px"></div>${[78,62,70,54].map(w=>`<div class="sk" style="width:${w}%"></div>`).join('')}</div>`).join('')}</div>`}
 
 function render(){
  const r=route();
  document.querySelectorAll('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
- document.querySelector(`[data-nav=${r.v==='manage'||r.v==='review'?r.v:'home'}]`)?.setAttribute('aria-current','page');
+ document.querySelector(`[data-nav=${['manage','review','dump'].includes(r.v)?r.v:'home'}]`)?.setAttribute('aria-current','page');
  if(r.v!=='post')editing=null;
+ document.getElementById('fab').style.display=r.v==='dump'?'none':'';
  if(!S.ready){if(S.err)app.innerHTML=`<div class="empty"><p>${esc(S.err)}</p><button class="btn primary" type="button" data-act="retry">Try again</button></div>`;else if(S.slow)skeleton();return}
  const q=qEl.value.trim();
  if(q&&r.v==='home')return search(q);
@@ -435,6 +528,7 @@ function render(){
  if(r.v==='post')return post(r.id);
  if(r.v==='manage')return manage();
  if(r.v==='review')return review();
+ if(r.v==='dump')return dump();
  home();
 }
 
@@ -489,6 +583,9 @@ app.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t)return;const act=t.dataset.act;
  if(act==='starter'){t.disabled=true;t.textContent='Adding…';await starter().catch(()=>{});return}
  if(act==='new')return newPost(t.dataset.board);
+ if(act==='sort')return sortDump();
+ if(act==='file')return fileDump(t);
+ if(act==='backdump'){S.dump.items=null;render();const d=document.getElementById('dumpText');if(d){d.focus();d.setSelectionRange(d.value.length,d.value.length)}return}
  if(act==='clear'){qEl.value='';render();qEl.focus();return}
  if(act==='retry'){S.err=null;boot();return}
  if('tag' in t.dataset&&!t.dataset.act){S.tag=t.dataset.tag||null;render();document.querySelector(`.chips [data-tag="${CSS.escape(t.dataset.tag)}"]`)?.focus();return}
@@ -514,19 +611,28 @@ app.addEventListener('click',async e=>{
 });
 
 app.addEventListener('input',e=>{const el=e.target;
+ if(el.id==='dumpText'){S.dump.text=el.value;return}
+ if(el.dataset.dk&&S.dump.items){const x=S.dump.items[el.closest('.drow').dataset.i];if(!x)return;
+  if(el.dataset.dk==='title')x.title=el.value;else if(el.dataset.dk==='tag')x.tag=el.value.toLowerCase().replace(/^#/,'').replace(/[^a-z0-9-]+/g,'-');return}
  if(el.id==='capText'){grow(el);return}
  if(el.id==='eTitle'){grow(el);patchPost({title:el.value})}
  else if(el.id==='eBody')patchPost({body:el.value});
  else if(el.id==='eTags')patchPost({tags:el.value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean)});
 });
 app.addEventListener('change',e=>{const el=e.target;
+ if(el.dataset.dk&&S.dump.items){const row=el.closest('.drow'),x=S.dump.items[row.dataset.i];if(!x)return;
+  if(el.dataset.dk==='on'){x.on=el.checked;row.classList.toggle('off',!x.on);const on=S.dump.items.filter(y=>y.on).length,f=app.querySelector('[data-act=file]');if(f){f.disabled=!on;f.textContent=on?`File ${plural(on,'post')}`:'Nothing ticked'}}
+  else if(el.dataset.dk==='board')x.board=el.value;else if(el.dataset.dk==='due')x.due=el.value;
+  else if(el.dataset.dk==='tag'){x.tag=x.tag.replace(/^-+|-+$/g,'');el.value=x.tag}return}
  if(el.id==='eDue'){patchPost({due:el.value||null},true);const c=document.querySelector('[data-act=cleardue]');if(c)c.hidden=!el.value}
  if(el.dataset.movepost&&el.value){const p=S.posts.find(x=>x.id===el.dataset.movepost);const b=boardOf(el.value);if(p&&b){store.put('posts',{...p,boardId:b.id,updatedAt:now()}).catch(()=>{});render();toast(`Moved to ${b.name}`)}}
  if(el.id==='eBoard'){patchPost({boardId:el.value},true);const b=boardOf(el.value),c=document.getElementById('crumb');if(c&&b){c.href='#board-'+b.id;c.textContent='← '+b.name}}
  if(el.dataset.field){const b=boardOf(el.closest('.mrow').dataset.id);const v=el.value.trim();if(el.dataset.field==='name'&&!v){el.value=b.name;toast('A board needs a name');return}
   if((b[el.dataset.field]||'')!==v){store.put('boards',{...b,[el.dataset.field]:v}).catch(()=>{});toast(el.dataset.field==='name'?`Renamed to ${v}`:'Description saved')}}
 });
-app.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='capText'&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();return}
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.id==='dumpText'){e.preventDefault();sortDump();return}
+ if(e.key==='Enter'&&e.target.dataset?.dk==='title'){e.preventDefault();e.target.blur();return}
+ if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='capText'&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();return}
  if(e.key==='Enter'&&e.target.id==='eTitle'){e.preventDefault();document.getElementById('eBody').focus()}
  if(e.key==='Enter'&&e.target.dataset?.field)e.target.blur()});
 
@@ -538,6 +644,7 @@ document.addEventListener('keydown',e=>{
  if(inField||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='/'){e.preventDefault();qEl.focus();return}
  if(e.key==='r'){e.preventDefault();go('review');return}
+ if(e.key==='d'){e.preventDefault();go('dump');return}
  if(e.key==='n'){e.preventDefault();const r=route();if(r.v==='home'&&document.getElementById('capText'))document.getElementById('capText').focus();else newPost(r.v==='board'?r.id:undefined);return}
  if(e.key==='j'||e.key==='k'){const items=[...app.querySelectorAll('.links a,.row')];if(!items.length)return;e.preventDefault();
   const i=items.indexOf(a);const n=i<0?0:Math.min(items.length-1,Math.max(0,i+(e.key==='j'?1:-1)));items[n].focus()}
@@ -549,6 +656,7 @@ let unsub=[];
 function remote(){
  const r=route(),a=document.activeElement,focusedHere=a&&app.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
  if((r.v==='post'||r.v==='manage')&&(focusedHere||saveTimer))return;
+ if(r.v==='dump')return;
  if(r.v==='home'&&a?.id==='capText'){const v=a.value;render();const c=document.getElementById('capText');if(c){c.value=v;c.focus()}return}
  render();
 }
