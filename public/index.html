@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second brain</title>
+<meta name="claude:search" content="A personal second brain laid out like a classifieds index: dense columns of categories, each a list of short editable posts. You jot notes into an inbox, file them into boards, tag, pin, search and mark them done. Quiet, text-first, neutral interface in light and dark.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f0">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080808">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3Erect%7Bfill:%23151515%7D@media(prefers-color-scheme:dark)%7Brect%7Bfill:%23ededed%7D%7D%3C/style%3E%3Crect x='6' y='8' width='20' height='3' rx='1.5'/%3E%3Crect x='6' y='14.5' width='14' height='3' rx='1.5'/%3E%3Crect x='6' y='21' width='17' height='3' rx='1.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* tokens: stealth neutral set, one accent */
+:root{color-scheme:light dark;
+--page:light-dark(#f2f2f0,#080808);--frame:light-dark(#fbfbfa,#0d0d0d);--raised:light-dark(#ffffff,#141414);
+--hover:light-dark(rgba(21,21,21,.045),rgba(237,237,237,.05));--press:light-dark(rgba(21,21,21,.08),rgba(237,237,237,.09));
+--line:light-dark(#ebebe8,#1c1c1c);--line-2:light-dark(#dcdcd8,#262626);
+--fg:light-dark(#151515,#ededed);--fg-2:light-dark(#5f5f5c,#9b9b9b);--fg-3:light-dark(#767672,#7a7a7a);--fg-4:light-dark(#b8b8b3,#454545);
+--accent:light-dark(#2d5bd7,#6f8fe8);--on-accent:light-dark(#fff,#0d0d0d);--ok:light-dark(#2e7d57,#6cc497);--danger:light-dark(#b3261e,#f2867e);
+--ease:cubic-bezier(.16,1,.3,1);--r:8px;
+--sans:Geist,ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;scroll-padding-top:64px}
+body{margin:0;background:var(--page);color:var(--fg);font:400 14px/1.45 var(--sans);letter-spacing:-.003em;overflow-x:clip;min-height:100dvh}
+::selection{background:var(--fg);color:var(--frame)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+:focus:not(:focus-visible){outline:none}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button,a,select{touch-action:manipulation}
+a{color:inherit;text-decoration:none}
+h1,h2{margin:0;font-weight:500;text-wrap:balance}
+ul{list-style:none;margin:0;padding:0}
+p{margin:0}
+.num{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--fg-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:8px;top:8px;z-index:20;background:var(--raised);border:1px solid var(--line-2);border-radius:var(--r);padding:8px 12px;transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+/* frame */
+.frame{max-width:1120px;margin:0 auto;min-height:100dvh;background:var(--frame);border-inline:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--frame) 86%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:8px;height:52px;padding:0 24px}
+.brand{flex:none;font-size:14px;font-weight:500;letter-spacing:-.015em;padding:8px 8px 8px 0;white-space:nowrap}
+nav{display:flex;gap:2px;margin-left:8px}
+nav a{height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:6px;color:var(--fg-2)}
+nav a[aria-current=page]{color:var(--fg);background:var(--hover)}
+.search{position:relative;margin-left:auto;width:100%;max-width:280px}
+.search svg{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--fg-3);pointer-events:none}
+.search input{width:100%;height:32px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--raised);padding:0 32px}
+.search input::placeholder{color:var(--fg-3)}
+.search kbd{position:absolute;right:8px;top:50%;translate:0 -50%}
+.search input:focus~kbd,.search input:not(:placeholder-shown)~kbd{display:none}
+
+/* controls */
+.btn{height:32px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line-2);background:var(--raised);font-size:13px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:transform 120ms var(--ease),background-color 120ms}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+.btn.ghost{background:none;border-color:transparent;color:var(--fg-2)}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.icon{width:32px;padding:0}
+input.f,select.f{width:100%;height:32px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--raised);padding:0 10px}
+:is(input.f,select.f,.search input):focus{outline:none;border-color:var(--fg-3);box-shadow:0 0 0 3px var(--hover)}
+@media(hover:hover){
+ .btn:hover:not(:disabled){background:var(--hover)}
+ .btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 90%,var(--fg))}
+ nav a:hover{color:var(--fg)}
+}
+kbd{font:11px/1 var(--mono);border:1px solid var(--line-2);border-radius:4px;padding:2px 4px;color:var(--fg-3)}
+
+main{padding:24px 24px 96px;outline:none}
+
+/* capture */
+.capture{display:grid;grid-template-columns:minmax(0,520px) auto;justify-content:start;gap:8px;align-items:end}
+.capture .lbl{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--fg-2);margin-bottom:6px}
+.capture .lbl select{border:0;background:none;color:var(--fg);font-weight:500;padding:2px 0;border-radius:4px}
+.hint{font-size:12px;color:var(--fg-3);margin-top:8px}
+
+/* index: classifieds columns */
+.index{columns:3 240px;column-gap:40px;margin-top:32px}
+.board{break-inside:avoid;padding-bottom:24px}
+.board h2{display:flex;align-items:baseline;gap:8px;font-size:13px;letter-spacing:-.01em;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.board h2 a{flex:1}
+@media(hover:hover){.board h2 a:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--fg-4)}}
+.links a,.links button{display:flex;align-items:baseline;gap:8px;min-height:28px;padding:4px 6px;margin-inline:-6px;width:calc(100% + 12px);border-radius:6px;border:0;background:none;text-align:left;font-size:14px}
+.links .tt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.links .more,.links .addp{color:var(--fg-3);font-size:13px}
+.pin{color:var(--fg-3);font-size:12px}
+@media(hover:hover){.links a:hover,.links button:hover{background:var(--hover)}.links .addp:hover{color:var(--fg)}}
+.links a:active,.links button:active{background:var(--press)}
+.manage-link{display:inline-block;font-size:13px;color:var(--fg-2);padding:6px 0}
+@media(hover:hover){.manage-link:hover{color:var(--fg)}}
+
+/* list view */
+.crumb{display:inline-flex;align-items:center;min-height:28px;font-size:13px;color:var(--fg-3)}
+@media(hover:hover){.crumb:hover{color:var(--fg)}}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0 16px}
+.head h1{font-size:22px;line-height:1.15;letter-spacing:-.025em;margin-right:auto}
+.desc{font-size:13px;color:var(--fg-2);margin:-8px 0 16px}
+.seg{display:inline-flex;padding:2px;gap:2px;border-radius:var(--r);background:var(--hover)}
+.seg button{height:28px;padding:0 10px;border:0;border-radius:6px;background:none;font-size:13px;color:var(--fg-2);display:inline-flex;gap:6px;align-items:center}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.rows{border-top:1px solid var(--line)}
+.rows li{border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:8px 6px;min-height:36px}
+.row .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{color:var(--fg-3);margin-left:8px}
+.row .meta{display:flex;gap:8px;font-size:12px;color:var(--fg-3)}
+.row.done .t{color:var(--fg-3);text-decoration:line-through;text-decoration-color:var(--fg-4)}
+@media(hover:hover){.row:hover{background:var(--hover)}}
+.row:active{background:var(--press)}
+.empty{padding:40px 0;display:grid;gap:12px;justify-items:start}
+.empty p{color:var(--fg-2)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* editor */
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:40px;align-items:start;margin-top:8px}
+.doc{max-width:65ch}
+.doc .title{width:100%;border:0;background:none;font:500 28px/1.1 var(--sans);letter-spacing:-.025em;padding:0;resize:none;overflow:hidden;outline:none;display:block}
+.doc .body{width:100%;min-height:50dvh;border:0;background:none;font-size:16px;line-height:1.6;letter-spacing:0;padding:0;margin-top:16px;resize:none;outline:none;display:block}
+.doc ::placeholder{color:var(--fg-4)}
+.side{display:grid;gap:16px;position:sticky;top:76px;padding-left:24px;border-left:1px solid var(--line)}
+.field{display:grid;gap:6px}
+.field>label,.field>.l{font-size:12px;color:var(--fg-2)}
+.status{font-size:12px;color:var(--fg-3);min-height:18px}
+.status.ok{color:var(--ok)}
+
+/* manage */
+.mrows{border-top:1px solid var(--line);max-width:760px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mrow input{height:32px;border:1px solid transparent;border-radius:6px;background:none;padding:0 8px;width:100%}
+.mrow input.d{color:var(--fg-2)}
+.mrow input::placeholder{color:var(--fg-4)}
+@media(hover:hover){.mrow input:hover{border-color:var(--line-2)}}
+.mrow input:focus{outline:none;border-color:var(--fg-3);background:var(--raised)}
+.ctl{display:flex;gap:2px}
+.add{display:grid;grid-template-columns:minmax(0,320px) auto;gap:8px;margin-top:24px}
+.note{font-size:12px;color:var(--fg-3);margin-top:12px}
+
+/* skeleton, notice, toast */
+.sk{height:12px;border-radius:4px;background:var(--hover);margin:10px 0;animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.notice{font-size:12px;color:var(--fg-2);border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.toast{position:fixed;right:24px;bottom:max(24px,env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:6px 6px 6px 14px;min-height:40px;border-radius:10px;background:var(--fg);color:var(--frame);font-size:13px;box-shadow:0 12px 32px -14px rgba(0,0,0,.4);opacity:0;translate:0 6px;pointer-events:none;transition:opacity 150ms,translate 150ms}
+.toast.on{opacity:1;translate:0 0;pointer-events:auto;transition-duration:200ms;transition-timing-function:var(--ease)}
+.toast button{height:28px;border:0;border-radius:6px;padding:0 10px;background:color-mix(in srgb,var(--frame) 16%,transparent);color:inherit;font-size:13px;font-weight:500}
+.fab{display:none}
+
+/* touch + phone */
+@media(pointer:coarse){input.f,select.f,.search input,.mrow input,.capture .lbl select{font-size:16px}}
+@media(max-width:720px){
+ body{background:var(--frame)}
+ .frame{border:0}
+ .bar{padding:0 16px}
+ nav,.search kbd,.hint{display:none}
+ .search{max-width:none}
+ .search input{height:36px}
+ main{padding:16px 16px 112px}
+ .capture{grid-template-columns:minmax(0,1fr) auto;justify-content:stretch}
+ input.f,select.f,.btn{height:40px}
+ .index{margin-top:24px}
+ .links a,.links button{min-height:44px;padding:11px 6px;font-size:15px}
+ .row{grid-template-columns:minmax(0,1fr) auto;min-height:48px;padding:13px 4px;font-size:15px}
+ .row time{grid-column:2;grid-row:1}
+ .row .meta,.row .s{display:none}
+ .seg button{height:36px}
+ .editor{grid-template-columns:minmax(0,1fr);gap:24px}
+ .doc .title{font-size:24px}
+ .doc .body{min-height:30dvh}
+ .side{position:static;padding:16px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .mrow{grid-template-columns:minmax(0,1fr) auto}
+ .mrow input.d{grid-column:1/-1;grid-row:2}
+ .mrow input{height:44px}.btn.icon{width:44px;height:44px}
+ .add{grid-template-columns:minmax(0,1fr) auto}
+ .fab{display:inline-flex;position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:6;height:48px;padding:0 20px;border-radius:12px;font-size:15px;box-shadow:0 12px 32px -14px rgba(0,0,0,.45)}
+ .toast{left:16px;right:16px;bottom:max(76px,calc(env(safe-area-inset-bottom) + 64px));justify-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app" id="skip">Skip to content</a>
+<div class="frame">
+<header>
+ <div class="bar">
+  <a class="brand" href="#home">Second brain</a>
+  <nav aria-label="Main">
+   <a href="#home" data-nav="home">Boards</a>
+   <a href="#manage" data-nav="manage">Manage</a>
+  </nav>
+  <div class="search" role="search">
+   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3 3" stroke-linecap="round"/></svg>
+   <input id="q" type="search" placeholder="Search" aria-label="Search all posts" autocomplete="off" enterkeyhint="search">
+   <kbd aria-hidden="true">/</kbd>
+  </div>
+ </div>
+</header>
+<main id="app" tabindex="-1"></main>
+</div>
+<button class="btn primary fab" id="fab" type="button">New post</button>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden>Undo</button></div>
+
+<script>
+{
+const app=document.getElementById('app');
+const qEl=document.getElementById('q');
+const S={boards:[],posts:[],ready:false,mode:'loading',filter:'open',db:null,err:null,slow:false};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const now=()=>Date.now();
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const absDate=t=>new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+const relDate=t=>{const d=new Date(t),n=new Date(),m=Math.round((n-d)/6e4);
+ if(m<1)return'Now';if(m<60)return m+'m ago';
+ if(d.toDateString()===n.toDateString())return Math.round(m/60)+'h ago';
+ const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';
+ return d.toLocaleDateString([], d.getFullYear()===n.getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})};
+const timeEl=t=>`<time class="num" datetime="${new Date(t||0).toISOString()}" title="${esc(absDate(t||0))}">${esc(relDate(t||0))}</time>`;
+const sorted=()=>[...S.boards].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(b.name));
+const inbox=()=>sorted().find(b=>String(b.name).toLowerCase()==='inbox')||sorted()[0];
+const boardOf=id=>S.boards.find(b=>b.id===id);
+const postsIn=id=>S.posts.filter(p=>p.boardId===id);
+const stat=p=>p.status||'open';
+const order=list=>[...list].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt||0)-(a.createdAt||0));
+const plural=(n,w)=>n===0?`No ${w}s`:n===1?`1 ${w}`:`${n} ${w}s`;
+
+/* storage: private database when available, this browser otherwise */
+const LS='second-brain-v1';
+const local={
+ load(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.boards=d.boards||[];S.posts=d.posts||[]}}catch(e){}},
+ save(){try{localStorage.setItem(LS,JSON.stringify({boards:S.boards,posts:S.posts}))}catch(e){toast("Couldn't save in this browser")}}
+};
+const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+ if(r.status===401){location.href='/login';throw new Error('signed out')}if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const store={
+ async put(col,obj){
+  const {id,...data}=obj;const arr=col==='posts'?S.posts:S.boards;const i=arr.findIndex(x=>x.id===id);
+  if(i<0)arr.push(obj);else arr[i]=obj;
+  if(S.mode==='db'){try{await S.db.doc(col+'/'+id).set(data)}catch(e){toast("Couldn't save. Try again.");throw e}}
+  else if(S.mode==='api'){try{await api('PUT',`/api/${col}/${encodeURIComponent(id)}`,data)}catch(e){toast("Couldn't save. Check your connection.");throw e}}
+  else local.save();
+ },
+ async del(col,id){
+  const arr=col==='posts'?S.posts:S.boards;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);
+  if(S.mode==='db'){try{await S.db.doc(col+'/'+id).delete()}catch(e){toast("Couldn't delete. Try again.");throw e}}
+  else if(S.mode==='api'){try{await api('DELETE',`/api/${col}/${encodeURIComponent(id)}`)}catch(e){toast("Couldn't delete. Check your connection.");throw e}}
+  else local.save();
+ }
+};
+
+/* routing (plain #names only) */
+const route=()=>{const h=location.hash.slice(1)||'home';
+ if(h.startsWith('board-'))return{v:'board',id:h.slice(6)};
+ if(h.startsWith('post-'))return{v:'post',id:h.slice(5)};
+ if(h==='manage')return{v:'manage'};
+ return{v:'home'}};
+const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
+const setTitle=t=>{document.title=t?`${t} · Second brain`:'Second brain'};
+const boardOptions=sel=>sorted().map(b=>`<option value="${esc(b.id)}"${b.id===sel?' selected':''}>${esc(b.name)}</option>`).join('');
+const modeNote=()=>S.mode==='local'?`<p class="notice">Saved in this browser only. Open it from claude.ai, signed in, to sync across devices.</p>`:'';
+
+/* views */
+function home(){
+ setTitle('');
+ if(!S.boards.length){app.innerHTML=`<h1 class="sr">Boards</h1><div class="empty"><p>No boards yet. Boards are your categories, like Ideas or Money.</p><div class="acts"><button class="btn primary" type="button" data-act="starter">Add starter boards</button><a class="btn" href="#manage">Create a board</a></div></div>${modeNote()}`;return}
+ const ib=inbox();
+ app.innerHTML=`<h1 class="sr">Boards</h1>
+ <form class="capture" id="capture" autocomplete="off">
+  <div><div class="lbl"><label for="capText">Quick post to</label><select id="capBoard" aria-label="Board for quick post">${boardOptions(ib.id)}</select></div>
+  <input class="f" id="capText" placeholder="Call the dentist about a cleaning" enterkeyhint="done" maxlength="200"></div>
+  <button class="btn primary" type="submit">Post</button>
+ </form>
+ <p class="hint"><kbd>n</kbd> new post · <kbd>/</kbd> search · <kbd>j</kbd> <kbd>k</kbd> move through lists</p>
+ <div class="index">${sorted().map(b=>{
+  const ps=order(postsIn(b.id).filter(p=>stat(p)==='open'));const top=ps.slice(0,8);
+  return `<section class="board" aria-labelledby="h-${esc(b.id)}"><h2 id="h-${esc(b.id)}"><a href="#board-${esc(b.id)}">${esc(b.name)}</a><span class="num" aria-label="${plural(ps.length,'open post')}">${ps.length}</span></h2>
+  <ul class="links">${top.map(p=>`<li><a href="#post-${esc(p.id)}"><span class="tt">${esc(p.title||'Untitled')}</span>${p.pinned?'<span class="pin">Pinned</span>':''}</a></li>`).join('')}
+  ${ps.length>top.length?`<li><a class="more" href="#board-${esc(b.id)}">All ${ps.length}</a></li>`:''}
+  <li><button class="addp" type="button" data-act="new" data-board="${esc(b.id)}">+ Post to ${esc(b.name)}</button></li></ul></section>`}).join('')}</div>
+ <a class="manage-link" href="#manage">Add, rename or reorder boards</a>${modeNote()}`;
+}
+
+const rowHTML=(p,showBoard)=>{const b=boardOf(p.boardId);const s=(p.body||'').split('\n').find(l=>l.trim())||'';
+ return `<li><a class="row${stat(p)!=='open'?' done':''}" href="#post-${esc(p.id)}">${timeEl(p.createdAt)}
+ <span class="t">${esc(p.title||'Untitled')}${s?`<span class="s">${esc(s)}</span>`:''}</span>
+ <span class="meta">${p.pinned?'<span>Pinned</span>':''}${(p.tags||[]).slice(0,3).map(t=>`<span>#${esc(t)}</span>`).join('')}${showBoard&&b?`<span>${esc(b.name)}</span>`:''}</span></a></li>`};
+
+const notFound=what=>{setTitle('Not found');app.innerHTML=`<a class="crumb" href="#home">← Boards</a><div class="empty"><p>This ${what} doesn’t exist. It may have been deleted.</p><a class="btn" href="#home">Back to boards</a></div>`};
+
+function board(id){
+ const b=boardOf(id);if(!b)return notFound('board');
+ setTitle(b.name);
+ const all=postsIn(id);const c={open:0,done:0,archived:0};all.forEach(p=>c[stat(p)]++);
+ const ps=order(all.filter(p=>stat(p)===S.filter));
+ app.innerHTML=`<a class="crumb" href="#home">← Boards</a>
+ <div class="head"><h1>${esc(b.name)}</h1>
+  <div class="seg" role="group" aria-label="Show">${['open','done','archived'].map(f=>`<button type="button" data-filter="${f}" aria-pressed="${S.filter===f}">${cap(f)} <span class="num">${c[f]}</span></button>`).join('')}</div>
+  <button class="btn primary" type="button" data-act="new" data-board="${esc(id)}">New post</button></div>
+ ${b.description?`<p class="desc">${esc(b.description)}</p>`:''}
+ ${ps.length?`<ul class="rows" aria-label="${esc(b.name)} posts">${ps.map(p=>rowHTML(p)).join('')}</ul>`
+ :`<div class="empty">${S.filter==='open'?`<p>No posts in ${esc(b.name)} yet</p><button class="btn primary" type="button" data-act="new" data-board="${esc(id)}">Write a post</button>`:`<p>No ${S.filter} posts</p>`}</div>`}`;
+}
+
+function search(q){
+ setTitle('Search');
+ const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+ const hits=order(S.posts.filter(p=>{const hay=[p.title,p.body,(p.tags||[]).map(t=>'#'+t).join(' '),boardOf(p.boardId)?.name].join(' ').toLowerCase();return terms.every(t=>hay.includes(t))}));
+ app.innerHTML=`<div class="head"><h1>${hits.length?plural(hits.length,'result'):'No results'} for “${esc(q)}”</h1><button class="btn" type="button" data-act="clear">Clear search</button></div>
+ ${hits.length?`<ul class="rows" aria-label="Search results">${hits.map(p=>rowHTML(p,true)).join('')}</ul>`:`<div class="empty"><p>Try fewer words, or search a tag like #idea.</p></div>`}`;
+}
+
+let saveTimer=null,editing=null;
+function post(id){
+ const p=S.posts.find(x=>x.id===id);if(!p)return notFound('post');
+ editing=id;const b=boardOf(p.boardId);setTitle(p.title||'Untitled');
+ app.innerHTML=`<a class="crumb" id="crumb" href="${b?'#board-'+esc(b.id):'#home'}">← ${esc(b?b.name:'Boards')}</a>
+ <div class="editor"><div class="doc">
+  <textarea class="title" id="eTitle" rows="1" aria-label="Title" placeholder="Untitled" maxlength="200">${esc(p.title)}</textarea>
+  <textarea class="body" id="eBody" aria-label="Notes" placeholder="Details, links, next steps">${esc(p.body)}</textarea>
+ </div>
+ <aside class="side" aria-label="Post details">
+  <div class="field"><label for="eBoard">Board</label><select class="f" id="eBoard">${boardOptions(p.boardId)}</select></div>
+  <div class="field"><label for="eTags">Tags</label><input class="f" id="eTags" value="${esc((p.tags||[]).join(', '))}" placeholder="idea, urgent" autocapitalize="none" aria-describedby="tagHint"><span class="sr" id="tagHint">Separate tags with commas</span></div>
+  <div class="field"><span class="l" id="stL">Status</span><div class="seg" role="group" aria-labelledby="stL">${['open','done','archived'].map(f=>`<button type="button" data-status="${f}" aria-pressed="${stat(p)===f}">${cap(f)}</button>`).join('')}</div></div>
+  <div class="acts"><button class="btn" type="button" data-act="pin" aria-pressed="${!!p.pinned}">${p.pinned?'Unpin':'Pin to top'}</button><button class="btn danger" type="button" data-act="delete">Delete</button></div>
+  <p class="status" id="saveState" aria-live="polite">Created <span title="${esc(absDate(p.createdAt))}">${esc(relDate(p.createdAt).toLowerCase())}</span></p>
+ </aside></div>`;
+ const t=document.getElementById('eTitle');grow(t);if(!p.title)t.focus();
+}
+const grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+'px'};
+
+function patchPost(fields,quick){
+ const p=S.posts.find(x=>x.id===editing);if(!p)return;
+ Object.assign(p,fields,{updatedAt:now()});
+ if('title' in fields)setTitle(p.title||'Untitled');
+ const st=document.getElementById('saveState');if(st){st.textContent='Saving…';st.className='status'}
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(async()=>{saveTimer=null;try{await store.put('posts',{...p});if(st){st.textContent='Saved';st.className='status ok'}}catch(e){if(st){st.textContent='Not saved. Check your connection.';st.className='status'}}},quick?0:500);
+}
+
+function manage(){
+ setTitle('Manage boards');const list=sorted();
+ app.innerHTML=`<a class="crumb" href="#home">← Boards</a><div class="head"><h1>Manage boards</h1></div>
+ ${list.length?`<ul class="mrows" aria-label="Boards">${list.map((b,i)=>`<li class="mrow" data-id="${esc(b.id)}">
+  <input value="${esc(b.name)}" data-field="name" aria-label="Name of ${esc(b.name)}" maxlength="40">
+  <input class="d" value="${esc(b.description||'')}" data-field="description" aria-label="Description of ${esc(b.name)}" placeholder="Add a description">
+  <span class="ctl"><button class="btn ghost icon" type="button" data-move="-1" aria-label="Move ${esc(b.name)} up"${i===0?' disabled':''}>↑</button><button class="btn ghost icon" type="button" data-move="1" aria-label="Move ${esc(b.name)} down"${i===list.length-1?' disabled':''}>↓</button><button class="btn ghost icon" type="button" data-delboard aria-label="Delete ${esc(b.name)}">✕</button></span>
+ </li>`).join('')}</ul>`:`<div class="empty"><p>No boards yet</p><button class="btn primary" type="button" data-act="starter">Add starter boards</button></div>`}
+ <form class="add" id="addBoard" autocomplete="off"><input class="f" id="newBoard" placeholder="Recipes" aria-label="New board name" maxlength="40"><button class="btn primary" type="submit">Add board</button></form>
+ ${list.length?`<p class="note">Deleting a board moves its posts to ${esc(inbox().name)}. Changes save when you leave a field.</p>`:''}
+ ${S.mode==='api'?`<form method="post" action="/logout" style="margin-top:40px"><button class="btn" type="submit">Sign out</button></form>`:''}`;
+}
+
+function skeleton(){app.innerHTML=`<div style="height:72px"></div><div class="index" aria-busy="true" aria-label="Loading boards">${[0,1,2].map(()=>`<div class="board"><div class="sk" style="width:35%;height:14px"></div>${[78,62,70,54].map(w=>`<div class="sk" style="width:${w}%"></div>`).join('')}</div>`).join('')}</div>`}
+
+function render(){
+ const r=route();
+ document.querySelectorAll('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
+ document.querySelector(`[data-nav=${r.v==='manage'?'manage':'home'}]`)?.setAttribute('aria-current','page');
+ if(r.v!=='post')editing=null;
+ if(!S.ready){if(S.err)app.innerHTML=`<div class="empty"><p>${esc(S.err)}</p><button class="btn primary" type="button" data-act="retry">Try again</button></div>`;else if(S.slow)skeleton();return}
+ const q=qEl.value.trim();
+ if(q&&r.v==='home')return search(q);
+ if(r.v==='board')return board(r.id);
+ if(r.v==='post')return post(r.id);
+ if(r.v==='manage')return manage();
+ home();
+}
+
+/* actions */
+function newPost(boardId,title=''){
+ if(!S.boards.length){go('manage');return}
+ const p={id:uid(),boardId:boardOf(boardId)?boardId:inbox().id,title,body:'',tags:[],status:'open',pinned:false,createdAt:now(),updatedAt:now()};
+ store.put('posts',p).catch(()=>{});
+ if(title){render();document.getElementById('capText')?.focus();toast(`Posted to ${boardOf(p.boardId)?.name}`,'Open',()=>go('post-'+p.id))}
+ else go('post-'+p.id);
+}
+const STARTER=[['Inbox','Anything unsorted. File it later.'],['Ideas','Things worth thinking about'],['Projects','What you’re building'],['To-do','Small things to get done'],['People','Follow-ups, gift ideas, notes on people'],['Money','Bills, purchases, subscriptions'],['Health','Habits, workouts, appointments'],['Someday','Maybe later']];
+async function starter(){for(const [i,[name,description]] of STARTER.entries())await store.put('boards',{id:uid(),name,description,order:i});render()}
+
+let undoFn=null,toastT=null,toastLeft=0,toastAt=0;
+const toastEl=document.getElementById('toast'),toastBtn=document.getElementById('toastBtn');
+function hideLater(ms){clearTimeout(toastT);toastLeft=ms;toastAt=now();toastT=setTimeout(()=>toastEl.classList.remove('on'),ms)}
+function toast(msg,label,fn){document.getElementById('toastMsg').textContent=msg;undoFn=fn||null;toastBtn.hidden=!fn;toastBtn.textContent=label||'Undo';toastEl.classList.add('on');hideLater(fn?8000:5000)}
+toastEl.addEventListener('pointerenter',()=>{clearTimeout(toastT);toastLeft-=now()-toastAt});
+toastEl.addEventListener('pointerleave',()=>{if(toastEl.classList.contains('on'))hideLater(Math.max(toastLeft,2000))});
+toastBtn.addEventListener('click',()=>{toastEl.classList.remove('on');undoFn&&undoFn()});
+document.getElementById('fab').addEventListener('click',()=>{const r=route();newPost(r.v==='board'?r.id:undefined)});
+document.getElementById('skip').addEventListener('click',e=>{e.preventDefault();app.focus()});
+
+app.addEventListener('submit',e=>{
+ if(e.target.getAttribute('action')==='/logout')return;
+ e.preventDefault();
+ if(e.target.id==='capture'){const el=document.getElementById('capText');const t=el.value.trim();if(!t){el.focus();return}newPost(document.getElementById('capBoard').value,t)}
+ if(e.target.id==='addBoard'){const n=document.getElementById('newBoard').value.trim();if(!n){document.getElementById('newBoard').focus();return}
+  const max=Math.max(-1,...S.boards.map(b=>b.order??0));store.put('boards',{id:uid(),name:n,description:'',order:max+1}).catch(()=>{});render();document.getElementById('newBoard').focus();toast(`Added ${n}`)}
+});
+
+app.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;const act=t.dataset.act;
+ if(act==='starter'){t.disabled=true;t.textContent='Adding…';await starter().catch(()=>{});return}
+ if(act==='new')return newPost(t.dataset.board);
+ if(act==='clear'){qEl.value='';render();qEl.focus();return}
+ if(act==='retry'){S.err=null;boot();return}
+ if(t.dataset.filter){S.filter=t.dataset.filter;render();document.querySelector(`[data-filter=${S.filter}]`)?.focus();return}
+ if(t.dataset.status){patchPost({status:t.dataset.status},true);document.querySelectorAll('[data-status]').forEach(x=>x.setAttribute('aria-pressed',x===t));return}
+ if(act==='pin'){const p=S.posts.find(x=>x.id===editing);const v=!p.pinned;patchPost({pinned:v},true);t.textContent=v?'Unpin':'Pin to top';t.setAttribute('aria-pressed',v);return}
+ if(act==='delete'){const p={...S.posts.find(x=>x.id===editing)};editing=null;clearTimeout(saveTimer);saveTimer=null;
+  await store.del('posts',p.id).catch(()=>{});go(boardOf(p.boardId)?'board-'+p.boardId:'home');
+  toast(`Deleted “${(p.title||'Untitled').slice(0,32)}”`,'Undo',()=>{store.put('posts',p).catch(()=>{});render()});return}
+ const row=t.closest('.mrow');if(!row)return;const id=row.dataset.id;
+ if(t.dataset.move){const list=sorted();const i=list.findIndex(b=>b.id===id);const j=i+Number(t.dataset.move);if(j<0||j>=list.length)return;
+  [list[i],list[j]]=[list[j],list[i]];list.forEach((b,k)=>b.order=k);render();
+  for(const b of list)store.put('boards',{...b}).catch(()=>{});
+  const nb=document.querySelector(`.mrow[data-id="${CSS.escape(id)}"] [data-move="${t.dataset.move}"]`);(nb&&!nb.disabled?nb:document.querySelector(`.mrow[data-id="${CSS.escape(id)}"] input`))?.focus();return}
+ if(t.hasAttribute('data-delboard')){const b={...boardOf(id)};const others=sorted().filter(x=>x.id!==id);
+  const moved=postsIn(id).map(p=>({...p}));const target=others.find(x=>String(x.name).toLowerCase()==='inbox')||others[0];
+  if(moved.length&&!target){toast('Add another board first so its posts have a home');return}
+  for(const p of moved)await store.put('posts',{...p,boardId:target.id}).catch(()=>{});
+  await store.del('boards',id).catch(()=>{});render();
+  toast(`Deleted ${b.name}${moved.length?` · ${plural(moved.length,'post')} moved to ${target.name}`:''}`,'Undo',async()=>{await store.put('boards',b);for(const p of moved)await store.put('posts',p);render()})}
+});
+
+app.addEventListener('input',e=>{const el=e.target;
+ if(el.id==='eTitle'){grow(el);patchPost({title:el.value})}
+ else if(el.id==='eBody')patchPost({body:el.value});
+ else if(el.id==='eTags')patchPost({tags:el.value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean)});
+});
+app.addEventListener('change',e=>{const el=e.target;
+ if(el.id==='eBoard'){patchPost({boardId:el.value},true);const b=boardOf(el.value),c=document.getElementById('crumb');if(c&&b){c.href='#board-'+b.id;c.textContent='← '+b.name}}
+ if(el.dataset.field){const b=boardOf(el.closest('.mrow').dataset.id);const v=el.value.trim();if(el.dataset.field==='name'&&!v){el.value=b.name;toast('A board needs a name');return}
+  if((b[el.dataset.field]||'')!==v){store.put('boards',{...b,[el.dataset.field]:v}).catch(()=>{});toast(el.dataset.field==='name'?`Renamed to ${v}`:'Description saved')}}
+});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='eTitle'){e.preventDefault();document.getElementById('eBody').focus()}
+ if(e.key==='Enter'&&e.target.dataset?.field)e.target.blur()});
+
+let qT;qEl.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{if(route().v!=='home'&&qEl.value.trim())go('home');else render()},120)});
+qEl.addEventListener('keydown',e=>{if(e.key==='Enter')qEl.blur()});
+document.addEventListener('keydown',e=>{
+ const a=document.activeElement,inField=/INPUT|TEXTAREA|SELECT/.test(a?.tagName);
+ if(e.key==='Escape'){if(a===qEl){qEl.value='';qEl.blur();render()}else if(inField)a.blur();else if(toastEl.classList.contains('on'))toastEl.classList.remove('on');else if(route().v!=='home')go('home');return}
+ if(inField||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='/'){e.preventDefault();qEl.focus();return}
+ if(e.key==='n'){e.preventDefault();const r=route();if(r.v==='home'&&document.getElementById('capText'))document.getElementById('capText').focus();else newPost(r.v==='board'?r.id:undefined);return}
+ if(e.key==='j'||e.key==='k'){const items=[...app.querySelectorAll('.links a,.row')];if(!items.length)return;e.preventDefault();
+  const i=items.indexOf(a);const n=i<0?0:Math.min(items.length-1,Math.max(0,i+(e.key==='j'?1:-1)));items[n].focus()}
+});
+addEventListener('hashchange',()=>{window.scrollTo(0,0);render();if(route().v!=='post')app.focus({preventScroll:true})});
+
+/* boot */
+let unsub=[];
+function remote(){
+ const r=route(),a=document.activeElement,focusedHere=a&&app.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
+ if((r.v==='post'||r.v==='manage')&&(focusedHere||saveTimer))return;
+ if(r.v==='home'&&a?.id==='capText'){const v=a.value;render();const c=document.getElementById('capText');if(c){c.value=v;c.focus()}return}
+ render();
+}
+let pollT=null;
+async function pull(){try{const d=await api('GET','/api/all');if(saveTimer)return;S.boards=d.boards;S.posts=d.posts;return true}catch(e){return false}}
+async function bootApi(slowT){
+ S.mode='api';
+ const ok=await pull();clearTimeout(slowT);
+ if(!ok){S.err="Couldn't load your boards. Check your connection and try again.";render();return}
+ S.ready=true;S.err=null;render();
+ const tick=async()=>{if(document.visibilityState==='visible'&&await pull())remote()};
+ clearInterval(pollT);pollT=setInterval(tick,30000);
+ addEventListener('focus',tick);document.addEventListener('visibilitychange',tick);
+}
+async function boot(){
+ S.slow=false;render();const slowT=setTimeout(()=>{S.slow=true;render()},150);
+ if(!window.claude&&/^https?:$/.test(location.protocol)){
+  let probe=null;try{probe=await fetch('/api/all',{method:'HEAD',credentials:'same-origin'})}catch(e){}
+  if(probe&&probe.status===401){location.href='/login';return}
+  if(probe&&probe.ok)return bootApi(slowT);
+ }
+ let db=null;
+ try{if(window.claude&&claude.use)db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),15000))])}catch(e){}
+ if(!db){clearTimeout(slowT);S.mode='local';local.load();S.ready=true;render();return}
+ S.db=db;S.mode='db';const got={boards:false,posts:false};
+ const fail=()=>{clearTimeout(slowT);S.err="Couldn't load your boards. Check your connection and try again.";render()};
+ const timer=setTimeout(()=>{if(!S.ready)fail()},10000);
+ unsub.forEach(u=>{try{u()}catch(e){}});unsub=[];
+ const sub=col=>db.collection(col).onSnapshot(snap=>{
+  const items=snap.docs.map(d=>({id:d.id,...d.data()}));
+  if(col==='posts')S.posts=items;else S.boards=items;got[col]=true;
+  if(!S.ready){if(got.boards&&got.posts&&!(snap.metadata?.fromCache&&!items.length)){clearTimeout(timer);clearTimeout(slowT);S.ready=true;S.err=null;render()}return}
+  remote();
+ },()=>{if(!S.ready){clearTimeout(timer);fail()}});
+ unsub.push(sub('boards'),sub('posts'));
+}
+boot();
+}
+</script>
+</body>
+</html>

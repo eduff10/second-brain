@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Second brain</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f0">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080808">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#f2f2f0,#080808);--raised:light-dark(#fff,#141414);--line-2:light-dark(#dcdcd8,#262626);--hover:light-dark(rgba(21,21,21,.045),rgba(237,237,237,.05));
+--fg:light-dark(#151515,#ededed);--fg-2:light-dark(#5f5f5c,#9b9b9b);--fg-3:light-dark(#767672,#7a7a7a);--accent:light-dark(#2d5bd7,#6f8fe8);--on-accent:light-dark(#fff,#0d0d0d);--danger:light-dark(#b3261e,#f2867e)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:16px;background:var(--page);color:var(--fg);font:400 14px/1.45 Geist,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+form{width:100%;max-width:320px;display:grid;gap:16px}
+h1{margin:0;font-size:22px;font-weight:500;letter-spacing:-.025em}
+label{display:grid;gap:6px;font-size:12px;color:var(--fg-2)}
+input{height:40px;border:1px solid var(--line-2);border-radius:8px;background:var(--raised);color:var(--fg);padding:0 10px;font:inherit;font-size:16px}
+input:focus{outline:none;border-color:var(--fg-3);box-shadow:0 0 0 3px var(--hover)}
+button{height:40px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:500;transition:transform 120ms cubic-bezier(.16,1,.3,1)}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#err{margin:0;font-size:13px;color:var(--danger);min-height:19px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+ <h1>Second brain</h1>
+ <label>Password<input type="password" name="password" autocomplete="current-password" required autofocus aria-describedby="err"></label>
+ <button type="submit">Sign in</button>
+ <p id="err" role="alert"></p>
+</form>
+<script>
+{const e=new URLSearchParams(location.search).get('e');
+ document.getElementById('err').textContent=e==='wrong'?'That password isn’t right. Try again.':e==='wait'?'Too many tries. Wait 15 minutes, then try again.':'';}
+</script>
+</body>
+</html>
