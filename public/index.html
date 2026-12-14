@@ -62,7 +62,7 @@ nav a[aria-current=page]{color:var(--fg);background:var(--hover)}
 .btn.danger{color:var(--danger)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.icon{width:32px;padding:0}
-input.f,select.f{width:100%;height:32px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--raised);padding:0 10px}
+input.f,select.f,textarea.f{width:100%;height:32px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--raised);padding:0 10px}
 :is(input.f,select.f,.search input):focus{outline:none;border-color:var(--fg-3);box-shadow:0 0 0 3px var(--hover)}
 @media(hover:hover){
  .btn:hover:not(:disabled){background:var(--hover)}
@@ -72,6 +72,7 @@ input.f,select.f{width:100%;height:32px;border:1px solid var(--line-2);border-ra
 kbd{font:11px/1 var(--mono);border:1px solid var(--line-2);border-radius:4px;padding:2px 4px;color:var(--fg-3)}
 
 main{padding:24px 24px 96px;outline:none}
+main:focus-visible{outline:none}
 
 /* capture */
 .capture{display:grid;grid-template-columns:minmax(0,520px) auto;justify-content:start;gap:8px;align-items:end}
@@ -149,8 +150,34 @@ main{padding:24px 24px 96px;outline:none}
 .toast button{height:28px;border:0;border-radius:6px;padding:0 10px;background:color-mix(in srgb,var(--frame) 16%,transparent);color:inherit;font-size:13px;font-weight:500}
 .fab{display:none}
 
+/* v2: due dates, chips, review, strip */
+.due{font-size:12px;color:var(--fg-2);white-space:nowrap}
+.due.od{color:var(--danger)}
+.links .due{font-size:12px}
+.sec{display:flex;align-items:baseline;gap:8px;font-size:13px;letter-spacing:-.01em;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.strip{margin-top:32px}
+.strip .rows{border-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.chips button{height:28px;padding:0 10px;border-radius:99px;border:1px solid var(--line-2);background:none;font-size:13px;color:var(--fg-2);display:inline-flex;align-items:center;gap:6px}
+.chips button[aria-pressed=true]{background:var(--fg);color:var(--frame);border-color:var(--fg)}
+.chips button[aria-pressed=true] .num{color:inherit}
+@media(hover:hover){.chips button:hover:not([aria-pressed=true]){background:var(--hover)}}
+.rsec{margin-top:32px;max-width:860px}
+.rsec:first-of-type{margin-top:8px}
+.rsec .rows{border-top:0}
+.rsec .ok{font-size:13px;color:var(--fg-3);padding:12px 0}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.frow .row{border:0}
+.frow select{height:32px}
+.qrow{display:flex;align-items:baseline;gap:12px;width:100%;min-height:36px;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.qrow .t{flex:1}
+@media(hover:hover){.qrow:hover{background:var(--hover)}}
+.duerow{display:flex;gap:4px}
+textarea.f{height:auto;min-height:32px;padding:6px 10px;resize:none;line-height:1.45;display:block;overflow:hidden}
+:is(textarea.f):focus{outline:none;border-color:var(--fg-3);box-shadow:0 0 0 3px var(--hover)}
+
 /* touch + phone */
-@media(pointer:coarse){input.f,select.f,.search input,.mrow input,.capture .lbl select{font-size:16px}}
+@media(pointer:coarse){textarea.f,input.f,select.f,.search input,.mrow input,.capture .lbl select{font-size:16px}}
 @media(max-width:720px){
  body{background:var(--frame)}
  .frame{border:0}
@@ -163,10 +190,14 @@ main{padding:24px 24px 96px;outline:none}
  input.f,select.f,.btn{height:40px}
  .index{margin-top:24px}
  .links a,.links button{min-height:44px;padding:11px 6px;font-size:15px}
- .row{grid-template-columns:minmax(0,1fr) auto;min-height:48px;padding:13px 4px;font-size:15px}
+ .row{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;min-height:48px;padding:13px 4px;font-size:15px}
  .row time{grid-column:2;grid-row:1}
- .row .meta,.row .s{display:none}
- .seg button{height:36px}
+ .row .s{display:none}
+ .row .meta{grid-column:1;grid-row:2;display:flex}.row .meta>:not(.due){display:none}.row .meta:not(:has(.due)){display:none}
+ .seg button,.chips button{height:36px}
+ textarea.f{min-height:40px;padding:9px 10px}
+ .frow{grid-template-columns:minmax(0,1fr);padding-bottom:8px}.frow select{height:40px}
+ .qrow{min-height:48px;padding:13px 4px;font-size:15px}
  .editor{grid-template-columns:minmax(0,1fr);gap:24px}
  .doc .title{font-size:24px}
  .doc .body{min-height:30dvh}
@@ -189,6 +220,7 @@ main{padding:24px 24px 96px;outline:none}
   <a class="brand" href="#home">Second brain</a>
   <nav aria-label="Main">
    <a href="#home" data-nav="home">Boards</a>
+   <a href="#review" data-nav="review">Review</a>
    <a href="#manage" data-nav="manage">Manage</a>
   </nav>
   <div class="search" role="search">
@@ -207,7 +239,7 @@ main{padding:24px 24px 96px;outline:none}
 {
 const app=document.getElementById('app');
 const qEl=document.getElementById('q');
-const S={boards:[],posts:[],ready:false,mode:'loading',filter:'open',db:null,err:null,slow:false};
+const S={tag:null,tagBoard:null,migrating:false,boards:[],posts:[],ready:false,mode:'loading',filter:'open',db:null,err:null,slow:false};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const now=()=>Date.now();
@@ -224,7 +256,19 @@ const inbox=()=>sorted().find(b=>String(b.name).toLowerCase()==='inbox')||sorted
 const boardOf=id=>S.boards.find(b=>b.id===id);
 const postsIn=id=>S.posts.filter(p=>p.boardId===id);
 const stat=p=>p.status||'open';
-const order=list=>[...list].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt||0)-(a.createdAt||0));
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>ymd(new Date());
+const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const parseYmd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const isDue=p=>!!p.due&&/^\d{4}-\d{2}-\d{2}$/.test(p.due);
+const dueLabel=p=>{if(!isDue(p))return'';const t=today();
+ if(p.due<t)return`<span class="due od">Overdue · ${esc(parseYmd(p.due).toLocaleDateString([], {month:'short',day:'numeric'}))}</span>`;
+ if(p.due===t)return'<span class="due od">Due today</span>';
+ if(p.due===plusDays(1))return'<span class="due">Due tomorrow</span>';
+ const d=parseYmd(p.due);return`<span class="due">Due ${esc(d.toLocaleDateString([], d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'}))}</span>`};
+const order=list=>[...list].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(isDue(b)?1:0)-(isDue(a)?1:0)||(isDue(a)&&isDue(b)?a.due.localeCompare(b.due):0)||(b.createdAt||0)-(a.createdAt||0));
+const projectsBoard=()=>S.boards.find(b=>String(b.name).toLowerCase()==='projects');
+const tagCounts=list=>{const m=new Map();list.forEach(p=>(p.tags||[]).forEach(t=>m.set(t,(m.get(t)||0)+1)));return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))};
 const plural=(n,w)=>n===0?`No ${w}s`:n===1?`1 ${w}`:`${n} ${w}s`;
 
 /* storage: private database when available, this browser otherwise */
@@ -256,6 +300,7 @@ const route=()=>{const h=location.hash.slice(1)||'home';
  if(h.startsWith('board-'))return{v:'board',id:h.slice(6)};
  if(h.startsWith('post-'))return{v:'post',id:h.slice(5)};
  if(h==='manage')return{v:'manage'};
+ if(h==='review')return{v:'review'};
  return{v:'home'}};
 const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
 const setTitle=t=>{document.title=t?`${t} · Second brain`:'Second brain'};
@@ -265,19 +310,20 @@ const modeNote=()=>S.mode==='local'?`<p class="notice">Saved in this browser onl
 /* views */
 function home(){
  setTitle('');
- if(!S.boards.length){app.innerHTML=`<h1 class="sr">Boards</h1><div class="empty"><p>No boards yet. Boards are your categories, like Ideas or Money.</p><div class="acts"><button class="btn primary" type="button" data-act="starter">Add starter boards</button><a class="btn" href="#manage">Create a board</a></div></div>${modeNote()}`;return}
+ if(!S.boards.length){app.innerHTML=`<h1 class="sr">Boards</h1><div class="empty"><p>No boards yet. Boards are your areas, like EQD, Projects or Money.</p><div class="acts"><button class="btn primary" type="button" data-act="starter">Add my boards</button><a class="btn" href="#manage">Create a board</a></div></div>${modeNote()}`;return}
  const ib=inbox();
  app.innerHTML=`<h1 class="sr">Boards</h1>
  <form class="capture" id="capture" autocomplete="off">
   <div><div class="lbl"><label for="capText">Quick post to</label><select id="capBoard" aria-label="Board for quick post">${boardOptions(ib.id)}</select></div>
-  <input class="f" id="capText" placeholder="Call the dentist about a cleaning" enterkeyhint="done" maxlength="200"></div>
+  <textarea class="f" id="capText" rows="1" placeholder="Follow up with Sam on the deal memo" enterkeyhint="done" aria-describedby="capHint"></textarea><span class="sr" id="capHint">Paste several lines to use the first as the title and the rest as notes</span></div>
   <button class="btn primary" type="submit">Post</button>
  </form>
- <p class="hint"><kbd>n</kbd> new post · <kbd>/</kbd> search · <kbd>j</kbd> <kbd>k</kbd> move through lists</p>
+ <p class="hint"><kbd>n</kbd> new post · <kbd>/</kbd> search · <kbd>r</kbd> review · <kbd>j</kbd> <kbd>k</kbd> move through lists · paste several lines to add notes</p>
+ ${(()=>{const t=today();const due=order(S.posts.filter(p=>stat(p)==='open'&&isDue(p)&&p.due<=t));return due.length?`<section class="strip" aria-labelledby="dueH"><h2 class="sec" id="dueH">Due <span class="num">${due.length}</span></h2><ul class="rows">${due.map(p=>rowHTML(p,true)).join('')}</ul></section>`:''})()}
  <div class="index">${sorted().map(b=>{
   const ps=order(postsIn(b.id).filter(p=>stat(p)==='open'));const top=ps.slice(0,8);
   return `<section class="board" aria-labelledby="h-${esc(b.id)}"><h2 id="h-${esc(b.id)}"><a href="#board-${esc(b.id)}">${esc(b.name)}</a><span class="num" aria-label="${plural(ps.length,'open post')}">${ps.length}</span></h2>
-  <ul class="links">${top.map(p=>`<li><a href="#post-${esc(p.id)}"><span class="tt">${esc(p.title||'Untitled')}</span>${p.pinned?'<span class="pin">Pinned</span>':''}</a></li>`).join('')}
+  <ul class="links">${top.map(p=>`<li><a href="#post-${esc(p.id)}"><span class="tt">${esc(p.title||'Untitled')}</span>${dueLabel(p)}${p.pinned?'<span class="pin">Pinned</span>':''}</a></li>`).join('')}
   ${ps.length>top.length?`<li><a class="more" href="#board-${esc(b.id)}">All ${ps.length}</a></li>`:''}
   <li><button class="addp" type="button" data-act="new" data-board="${esc(b.id)}">+ Post to ${esc(b.name)}</button></li></ul></section>`}).join('')}</div>
  <a class="manage-link" href="#manage">Add, rename or reorder boards</a>${modeNote()}`;
@@ -286,20 +332,25 @@ function home(){
 const rowHTML=(p,showBoard)=>{const b=boardOf(p.boardId);const s=(p.body||'').split('\n').find(l=>l.trim())||'';
  return `<li><a class="row${stat(p)!=='open'?' done':''}" href="#post-${esc(p.id)}">${timeEl(p.createdAt)}
  <span class="t">${esc(p.title||'Untitled')}${s?`<span class="s">${esc(s)}</span>`:''}</span>
- <span class="meta">${p.pinned?'<span>Pinned</span>':''}${(p.tags||[]).slice(0,3).map(t=>`<span>#${esc(t)}</span>`).join('')}${showBoard&&b?`<span>${esc(b.name)}</span>`:''}</span></a></li>`};
+ <span class="meta">${stat(p)==='open'?dueLabel(p):''}${p.pinned?'<span>Pinned</span>':''}${(p.tags||[]).slice(0,3).map(t=>`<span>#${esc(t)}</span>`).join('')}${showBoard&&b?`<span>${esc(b.name)}</span>`:''}</span></a></li>`};
 
 const notFound=what=>{setTitle('Not found');app.innerHTML=`<a class="crumb" href="#home">← Boards</a><div class="empty"><p>This ${what} doesn’t exist. It may have been deleted.</p><a class="btn" href="#home">Back to boards</a></div>`};
 
 function board(id){
  const b=boardOf(id);if(!b)return notFound('board');
  setTitle(b.name);
+ if(S.tagBoard!==id){S.tag=null;S.tagBoard=id}
  const all=postsIn(id);const c={open:0,done:0,archived:0};all.forEach(p=>c[stat(p)]++);
- const ps=order(all.filter(p=>stat(p)===S.filter));
+ const inView=all.filter(p=>stat(p)===S.filter);
+ const tags=tagCounts(inView);if(S.tag&&!tags.some(([t])=>t===S.tag))S.tag=null;
+ const ps=order(inView.filter(p=>!S.tag||(p.tags||[]).includes(S.tag)));
+ const chips=tags.length?`<div class="chips" role="group" aria-label="Filter by tag"><button type="button" data-tag="" aria-pressed="${!S.tag}">All</button>${tags.map(([t,n])=>`<button type="button" data-tag="${esc(t)}" aria-pressed="${S.tag===t}">#${esc(t)} <span class="num">${n}</span></button>`).join('')}</div>`:'';
  app.innerHTML=`<a class="crumb" href="#home">← Boards</a>
  <div class="head"><h1>${esc(b.name)}</h1>
   <div class="seg" role="group" aria-label="Show">${['open','done','archived'].map(f=>`<button type="button" data-filter="${f}" aria-pressed="${S.filter===f}">${cap(f)} <span class="num">${c[f]}</span></button>`).join('')}</div>
   <button class="btn primary" type="button" data-act="new" data-board="${esc(id)}">New post</button></div>
  ${b.description?`<p class="desc">${esc(b.description)}</p>`:''}
+ ${chips}
  ${ps.length?`<ul class="rows" aria-label="${esc(b.name)} posts">${ps.map(p=>rowHTML(p)).join('')}</ul>`
  :`<div class="empty">${S.filter==='open'?`<p>No posts in ${esc(b.name)} yet</p><button class="btn primary" type="button" data-act="new" data-board="${esc(id)}">Write a post</button>`:`<p>No ${S.filter} posts</p>`}</div>`}`;
 }
@@ -324,6 +375,7 @@ function post(id){
  <aside class="side" aria-label="Post details">
   <div class="field"><label for="eBoard">Board</label><select class="f" id="eBoard">${boardOptions(p.boardId)}</select></div>
   <div class="field"><label for="eTags">Tags</label><input class="f" id="eTags" value="${esc((p.tags||[]).join(', '))}" placeholder="idea, urgent" autocapitalize="none" aria-describedby="tagHint"><span class="sr" id="tagHint">Separate tags with commas</span></div>
+  <div class="field"><label for="eDue">Due</label><div class="duerow"><input class="f" type="date" id="eDue" value="${isDue(p)?esc(p.due):''}"><button class="btn ghost" type="button" data-act="cleardue"${isDue(p)?'':' hidden'}>Clear</button></div></div>
   <div class="field"><span class="l" id="stL">Status</span><div class="seg" role="group" aria-labelledby="stL">${['open','done','archived'].map(f=>`<button type="button" data-status="${f}" aria-pressed="${stat(p)===f}">${cap(f)}</button>`).join('')}</div></div>
   <div class="acts"><button class="btn" type="button" data-act="pin" aria-pressed="${!!p.pinned}">${p.pinned?'Unpin':'Pin to top'}</button><button class="btn danger" type="button" data-act="delete">Delete</button></div>
   <p class="status" id="saveState" aria-live="polite">Created <span title="${esc(absDate(p.createdAt))}">${esc(relDate(p.createdAt).toLowerCase())}</span></p>
@@ -348,10 +400,25 @@ function manage(){
   <input value="${esc(b.name)}" data-field="name" aria-label="Name of ${esc(b.name)}" maxlength="40">
   <input class="d" value="${esc(b.description||'')}" data-field="description" aria-label="Description of ${esc(b.name)}" placeholder="Add a description">
   <span class="ctl"><button class="btn ghost icon" type="button" data-move="-1" aria-label="Move ${esc(b.name)} up"${i===0?' disabled':''}>↑</button><button class="btn ghost icon" type="button" data-move="1" aria-label="Move ${esc(b.name)} down"${i===list.length-1?' disabled':''}>↓</button><button class="btn ghost icon" type="button" data-delboard aria-label="Delete ${esc(b.name)}">✕</button></span>
- </li>`).join('')}</ul>`:`<div class="empty"><p>No boards yet</p><button class="btn primary" type="button" data-act="starter">Add starter boards</button></div>`}
+ </li>`).join('')}</ul>`:`<div class="empty"><p>No boards yet</p><button class="btn primary" type="button" data-act="starter">Add my boards</button></div>`}
  <form class="add" id="addBoard" autocomplete="off"><input class="f" id="newBoard" placeholder="Recipes" aria-label="New board name" maxlength="40"><button class="btn primary" type="submit">Add board</button></form>
  ${list.length?`<p class="note">Deleting a board moves its posts to ${esc(inbox().name)}. Changes save when you leave a field.</p>`:''}
  ${S.mode==='api'?`<form method="post" action="/logout" style="margin-top:40px"><button class="btn" type="submit">Sign out</button></form>`:''}`;
+}
+
+function review(){
+ setTitle('Review');const t=today(),wk=plusDays(7),ib=inbox();
+ const toFile=ib?order(postsIn(ib.id).filter(p=>stat(p)==='open')):[];
+ const due=order(S.posts.filter(p=>stat(p)==='open'&&isDue(p)&&p.due<=wk));
+ const pb=projectsBoard();const cutoff=now()-14*864e5;
+ const quiet=pb?(()=>{const m=new Map();postsIn(pb.id).forEach(p=>(p.tags||[]).forEach(tg=>{const u=p.updatedAt||p.createdAt||0;if(!m.has(tg)||m.get(tg)<u)m.set(tg,u)}));return [...m].filter(([,u])=>u<cutoff).sort((a,b)=>a[1]-b[1])})():[];
+ app.innerHTML=`<div class="head"><h1>Weekly review</h1></div>
+ <section class="rsec" aria-labelledby="rf"><h2 class="sec" id="rf">To file <span class="num">${toFile.length}</span></h2>
+ ${toFile.length?`<ul aria-label="Posts to file">${toFile.map(p=>`<li class="frow">${rowHTML(p).replace(/^<li>|<\/li>$/g,'')}<select class="f" data-movepost="${esc(p.id)}" aria-label="Move ${esc(p.title||'Untitled')} to board"><option value="">Move to…</option>${sorted().filter(b=>b.id!==ib.id).map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></li>`).join('')}</ul>`:`<p class="ok">Inbox is clear</p>`}</section>
+ <section class="rsec" aria-labelledby="rd"><h2 class="sec" id="rd">Due this week <span class="num">${due.length}</span></h2>
+ ${due.length?`<ul class="rows" aria-label="Due this week">${due.map(p=>rowHTML(p,true)).join('')}</ul>`:`<p class="ok">Nothing due in the next 7 days</p>`}</section>
+ <section class="rsec" aria-labelledby="rq"><h2 class="sec" id="rq">Quiet projects <span class="num">${quiet.length}</span></h2>
+ ${!pb?`<p class="ok">Add a board named Projects to track quiet projects</p>`:quiet.length?`<ul aria-label="Projects with no activity in 14 days">${quiet.map(([tg,u])=>`<li><button class="qrow" type="button" data-act="tagview" data-board="${esc(pb.id)}" data-tag="${esc(tg)}"><span class="t">#${esc(tg)}</span><span class="num">Last touched ${esc(relDate(u))}</span></button></li>`).join('')}</ul>`:`<p class="ok">Every tagged project moved in the last 14 days</p>`}</section>`;
 }
 
 function skeleton(){app.innerHTML=`<div style="height:72px"></div><div class="index" aria-busy="true" aria-label="Loading boards">${[0,1,2].map(()=>`<div class="board"><div class="sk" style="width:35%;height:14px"></div>${[78,62,70,54].map(w=>`<div class="sk" style="width:${w}%"></div>`).join('')}</div>`).join('')}</div>`}
@@ -359,7 +426,7 @@ function skeleton(){app.innerHTML=`<div style="height:72px"></div><div class="in
 function render(){
  const r=route();
  document.querySelectorAll('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
- document.querySelector(`[data-nav=${r.v==='manage'?'manage':'home'}]`)?.setAttribute('aria-current','page');
+ document.querySelector(`[data-nav=${r.v==='manage'||r.v==='review'?r.v:'home'}]`)?.setAttribute('aria-current','page');
  if(r.v!=='post')editing=null;
  if(!S.ready){if(S.err)app.innerHTML=`<div class="empty"><p>${esc(S.err)}</p><button class="btn primary" type="button" data-act="retry">Try again</button></div>`;else if(S.slow)skeleton();return}
  const q=qEl.value.trim();
@@ -367,18 +434,36 @@ function render(){
  if(r.v==='board')return board(r.id);
  if(r.v==='post')return post(r.id);
  if(r.v==='manage')return manage();
+ if(r.v==='review')return review();
  home();
 }
 
 /* actions */
-function newPost(boardId,title=''){
+function newPost(boardId,title='',body=''){
  if(!S.boards.length){go('manage');return}
- const p={id:uid(),boardId:boardOf(boardId)?boardId:inbox().id,title,body:'',tags:[],status:'open',pinned:false,createdAt:now(),updatedAt:now()};
+ const p={id:uid(),boardId:boardOf(boardId)?boardId:inbox().id,title,body,tags:[],status:'open',pinned:false,createdAt:now(),updatedAt:now()};
  store.put('posts',p).catch(()=>{});
  if(title){render();document.getElementById('capText')?.focus();toast(`Posted to ${boardOf(p.boardId)?.name}`,'Open',()=>go('post-'+p.id))}
  else go('post-'+p.id);
 }
-const STARTER=[['Inbox','Anything unsorted. File it later.'],['Ideas','Things worth thinking about'],['Projects','What you’re building'],['To-do','Small things to get done'],['People','Follow-ups, gift ideas, notes on people'],['Money','Bills, purchases, subscriptions'],['Health','Habits, workouts, appointments'],['Someday','Maybe later']];
+const STARTER=[['Inbox','Anything unsorted. File it at your weekly review.'],['EQD','Work: deals, follow-ups, next steps'],['Paragon','Paragon work'],['Projects','Side projects. Tag each post with its project, like #silverweb.'],['People','Follow-ups and notes on people'],['Money','Bills, purchases, subscriptions'],['Health','Habits, workouts, appointments'],['Admin','Errands and life admin']];
+/* one-time move from the old starter boards to your boards */
+const RETIRE={'to-do':'admin','ideas':'projects','someday':'projects'};
+async function maybeMigrate(){
+ const byName=n=>S.boards.find(b=>String(b.name).toLowerCase()===n);
+ if(S.migrating||byName('eqd')||!Object.keys(RETIRE).some(byName))return;
+ S.migrating=true;let moved=0;
+ try{
+  for(const [i,[name,description]] of STARTER.entries()){const b=byName(name.toLowerCase());
+   if(b)await store.put('boards',{...b,order:i});else await store.put('boards',{id:uid(),name,description,order:i})}
+  let k=STARTER.length;for(const b of sorted())if(!STARTER.some(([n])=>n.toLowerCase()===String(b.name).toLowerCase())&&!RETIRE[String(b.name).toLowerCase()])await store.put('boards',{...b,order:k++});
+  for(const [old,to] of Object.entries(RETIRE)){const ob=byName(old);if(!ob)continue;const tb=byName(to);
+   for(const p of postsIn(ob.id)){await store.put('posts',{...p,boardId:tb.id});moved++}
+   await store.del('boards',ob.id)}
+  render();toast(`Switched to your boards${moved?` · ${plural(moved,'post')} moved`:''}`);
+ }catch(e){toast("Couldn't finish switching boards. Reload to try again.")}
+ S.migrating=false;
+}
 async function starter(){for(const [i,[name,description]] of STARTER.entries())await store.put('boards',{id:uid(),name,description,order:i});render()}
 
 let undoFn=null,toastT=null,toastLeft=0,toastAt=0;
@@ -394,7 +479,8 @@ document.getElementById('skip').addEventListener('click',e=>{e.preventDefault();
 app.addEventListener('submit',e=>{
  if(e.target.getAttribute('action')==='/logout')return;
  e.preventDefault();
- if(e.target.id==='capture'){const el=document.getElementById('capText');const t=el.value.trim();if(!t){el.focus();return}newPost(document.getElementById('capBoard').value,t)}
+ if(e.target.id==='capture'){const el=document.getElementById('capText');const v=el.value.trim();if(!v){el.focus();return}
+  const lines=v.split(/\r?\n/);const title=lines.shift().trim().slice(0,200);newPost(document.getElementById('capBoard').value,title,lines.join('\n').trim())}
  if(e.target.id==='addBoard'){const n=document.getElementById('newBoard').value.trim();if(!n){document.getElementById('newBoard').focus();return}
   const max=Math.max(-1,...S.boards.map(b=>b.order??0));store.put('boards',{id:uid(),name:n,description:'',order:max+1}).catch(()=>{});render();document.getElementById('newBoard').focus();toast(`Added ${n}`)}
 });
@@ -405,6 +491,9 @@ app.addEventListener('click',async e=>{
  if(act==='new')return newPost(t.dataset.board);
  if(act==='clear'){qEl.value='';render();qEl.focus();return}
  if(act==='retry'){S.err=null;boot();return}
+ if('tag' in t.dataset&&!t.dataset.act){S.tag=t.dataset.tag||null;render();document.querySelector(`.chips [data-tag="${CSS.escape(t.dataset.tag)}"]`)?.focus();return}
+ if(act==='tagview'){S.tagBoard=t.dataset.board;S.tag=t.dataset.tag;S.filter='open';go('board-'+t.dataset.board);return}
+ if(act==='cleardue'){const d=document.getElementById('eDue');d.value='';patchPost({due:null},true);t.hidden=true;d.focus();return}
  if(t.dataset.filter){S.filter=t.dataset.filter;render();document.querySelector(`[data-filter=${S.filter}]`)?.focus();return}
  if(t.dataset.status){patchPost({status:t.dataset.status},true);document.querySelectorAll('[data-status]').forEach(x=>x.setAttribute('aria-pressed',x===t));return}
  if(act==='pin'){const p=S.posts.find(x=>x.id===editing);const v=!p.pinned;patchPost({pinned:v},true);t.textContent=v?'Unpin':'Pin to top';t.setAttribute('aria-pressed',v);return}
@@ -425,16 +514,20 @@ app.addEventListener('click',async e=>{
 });
 
 app.addEventListener('input',e=>{const el=e.target;
+ if(el.id==='capText'){grow(el);return}
  if(el.id==='eTitle'){grow(el);patchPost({title:el.value})}
  else if(el.id==='eBody')patchPost({body:el.value});
  else if(el.id==='eTags')patchPost({tags:el.value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean)});
 });
 app.addEventListener('change',e=>{const el=e.target;
+ if(el.id==='eDue'){patchPost({due:el.value||null},true);const c=document.querySelector('[data-act=cleardue]');if(c)c.hidden=!el.value}
+ if(el.dataset.movepost&&el.value){const p=S.posts.find(x=>x.id===el.dataset.movepost);const b=boardOf(el.value);if(p&&b){store.put('posts',{...p,boardId:b.id,updatedAt:now()}).catch(()=>{});render();toast(`Moved to ${b.name}`)}}
  if(el.id==='eBoard'){patchPost({boardId:el.value},true);const b=boardOf(el.value),c=document.getElementById('crumb');if(c&&b){c.href='#board-'+b.id;c.textContent='← '+b.name}}
  if(el.dataset.field){const b=boardOf(el.closest('.mrow').dataset.id);const v=el.value.trim();if(el.dataset.field==='name'&&!v){el.value=b.name;toast('A board needs a name');return}
   if((b[el.dataset.field]||'')!==v){store.put('boards',{...b,[el.dataset.field]:v}).catch(()=>{});toast(el.dataset.field==='name'?`Renamed to ${v}`:'Description saved')}}
 });
-app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='eTitle'){e.preventDefault();document.getElementById('eBody').focus()}
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='capText'&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();return}
+ if(e.key==='Enter'&&e.target.id==='eTitle'){e.preventDefault();document.getElementById('eBody').focus()}
  if(e.key==='Enter'&&e.target.dataset?.field)e.target.blur()});
 
 let qT;qEl.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{if(route().v!=='home'&&qEl.value.trim())go('home');else render()},120)});
@@ -444,6 +537,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(a===qEl){qEl.value='';qEl.blur();render()}else if(inField)a.blur();else if(toastEl.classList.contains('on'))toastEl.classList.remove('on');else if(route().v!=='home')go('home');return}
  if(inField||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='/'){e.preventDefault();qEl.focus();return}
+ if(e.key==='r'){e.preventDefault();go('review');return}
  if(e.key==='n'){e.preventDefault();const r=route();if(r.v==='home'&&document.getElementById('capText'))document.getElementById('capText').focus();else newPost(r.v==='board'?r.id:undefined);return}
  if(e.key==='j'||e.key==='k'){const items=[...app.querySelectorAll('.links a,.row')];if(!items.length)return;e.preventDefault();
   const i=items.indexOf(a);const n=i<0?0:Math.min(items.length-1,Math.max(0,i+(e.key==='j'?1:-1)));items[n].focus()}
@@ -464,7 +558,7 @@ async function bootApi(slowT){
  S.mode='api';
  const ok=await pull();clearTimeout(slowT);
  if(!ok){S.err="Couldn't load your boards. Check your connection and try again.";render();return}
- S.ready=true;S.err=null;render();
+ S.ready=true;S.err=null;render();maybeMigrate();
  const tick=async()=>{if(document.visibilityState==='visible'&&await pull())remote()};
  clearInterval(pollT);pollT=setInterval(tick,30000);
  addEventListener('focus',tick);document.addEventListener('visibilitychange',tick);
