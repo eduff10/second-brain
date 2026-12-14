@@ -182,6 +182,11 @@ textarea.f{height:auto;min-height:32px;padding:6px 10px;resize:none;line-height:
 textarea.f.dumptext{min-height:min(48dvh,420px);padding:12px 14px;font-size:15px;line-height:1.6;overflow:auto;resize:vertical}
 .dumpbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
 .dumpbar .hint{margin:0}
+.btn.rec{gap:8px}
+.btn.rec .dot{width:8px;height:8px;border-radius:50%;background:var(--fg-3)}
+.btn.rec[aria-pressed=true]{border-color:var(--danger);color:var(--danger)}
+.btn.rec[aria-pressed=true] .dot{background:var(--danger);animation:pulse 1.2s ease-in-out infinite}
+.listening{font-size:13px;color:var(--fg-2);margin:0}
 .dumperr{font-size:13px;color:var(--danger);margin-top:12px}
 .dumpsetup{font-size:13px;color:var(--fg-2);margin-top:12px;padding:12px;border:1px solid var(--line-2);border-radius:var(--r)}
 .drows{border-top:1px solid var(--line);margin-top:8px}
@@ -477,14 +482,39 @@ function dump(){
   <div class="dumpbar">${D.items.length?`<button class="btn primary" type="button" data-act="file"${on?'':' disabled'}>${on?`File ${plural(on,'post')}`:'Nothing ticked'}</button>`:''}<button class="btn${D.items.length?' ghost':''}" type="button" data-act="backdump">Back to dump</button></div></div>`;
   return}
  app.innerHTML=`<div class="dump"><div class="head"><h1>Brain dump</h1></div>
- <p class="desc">Type or paste everything on your mind, in any order. Claude splits it into posts and suggests a board, project and due date for each. Nothing saves until you check it.</p>
+ <p class="desc">${SR?'Type, paste, or tap Record and talk through':'Type or paste'} everything on your mind, in any order. Claude splits it into posts and suggests a board, project and due date for each. Nothing saves until you check it.</p>
  <label class="sr" for="dumpText">Brain dump</label>
- <textarea class="f dumptext" id="dumpText" placeholder="Call Sam Friday about the deal memo. Silverweb needs a landing page. Renew car insurance before the 20th…" ${D.busy?'readonly':''}>${esc(D.text)}</textarea>
- <div class="dumpbar"><button class="btn primary" type="button" data-act="sort"${D.busy?' disabled aria-busy="true"':''}>${D.busy?'Sorting…':'Sort it'}</button><p class="hint"><kbd>${/Mac|iP/.test(navigator.platform)?'⌘':'Ctrl'}</kbd> <kbd>↵</kbd> to sort</p></div>
+ <textarea class="f dumptext" id="dumpText" placeholder="Call Sam Friday about the deal memo. Silverweb needs a landing page. Renew car insurance before the 20th…" ${D.busy||REC.on?'readonly':''}>${esc(D.text)}</textarea>
+ <div class="dumpbar">${SR&&!D.busy?`<button class="btn rec" type="button" data-act="rec" aria-pressed="${REC.on}"><span class="dot" aria-hidden="true"></span>${REC.on?'Stop and sort':'Record'}</button>`:''}${REC.on?`<p class="listening" aria-live="polite">Listening… talk as long as you like</p>`:`<button class="btn primary" type="button" data-act="sort"${D.busy?' disabled aria-busy="true"':''}>${D.busy?'Sorting…':'Sort it'}</button><p class="hint"><kbd>${/Mac|iP/.test(navigator.platform)?'⌘':'Ctrl'}</kbd> <kbd>↵</kbd> to sort</p>`}</div>
  ${D.setup?`<p class="dumpsetup" role="alert">Sorting needs an Anthropic API key. In Railway, open your service → Variables, add <code>ANTHROPIC_API_KEY</code>, and redeploy.</p>`:D.err?`<p class="dumperr" role="alert">${esc(D.err)}</p>`:''}
  ${D.busy?`<div class="sorting" aria-live="polite"><p class="st">Claude is reading your dump…</p>${[82,64,74,58].map(w=>`<div class="sk" style="width:${w}%"></div>`).join('')}</div>`:''}</div>`;
 }
+/* voice: the browser's own speech recognition, live into the dump */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const REC={on:false,r:null,base:'',said:'',stopping:false};
+const joinText=(a,b)=>!b?a:!a?b:a+(/\s$/.test(a)?'':' ')+b;
+function recStart(){
+ const D=S.dump;const el=document.getElementById('dumpText');if(el)D.text=el.value;
+ D.err=null;D.setup=false;REC.base=D.text;REC.said='';REC.stopping=false;REC.on=true;
+ const r=new SR();REC.r=r;r.continuous=true;r.interimResults=true;r.lang=navigator.language||'en-US';
+ r.onresult=e=>{let t='';for(const res of e.results)t+=res[0].transcript;REC.said=t.trim();
+  const box=document.getElementById('dumpText');if(box){box.value=joinText(REC.base,REC.said);box.scrollTop=box.scrollHeight}};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){D.err='Allow microphone access for this site, then try again. You can also use the 🎤 on your keyboard.';REC.stopping=true}
+  else if(e.error==='no-speech'&&!REC.said){D.err='Didn’t catch anything. Tap Record and try again.';REC.stopping=true}
+  else if(e.error==='network'){D.err='Speech recognition needs a connection. Try again.';REC.stopping=true}};
+ r.onend=()=>{
+  REC.base=joinText(REC.base,REC.said);REC.said='';
+  if(REC.on&&!REC.stopping){try{r.start();return}catch(e){}}
+  REC.on=false;REC.r=null;D.text=REC.base;
+  if(route().v!=='dump')return;
+  if(REC.stopping&&!D.err&&D.text.trim())sortDump();else{render();document.getElementById('dumpText')?.focus()}};
+ try{r.start()}catch(e){REC.on=false;D.err='Couldn’t start recording. Try again.'}
+ render();app.querySelector('[data-act=rec]')?.focus();
+}
+function recStop(abort){if(!REC.r)return;REC.stopping=true;try{abort?REC.r.abort():REC.r.stop()}catch(e){}}
+
 async function sortDump(){
+ if(REC.on){recStop();return}
  const D=S.dump;const el=document.getElementById('dumpText');if(el)D.text=el.value;
  if(!D.text.trim()){el?.focus();return}
  if(D.text.length>20000){D.err='That’s a lot. Sort it in two halves.';render();return}
@@ -520,6 +550,7 @@ function render(){
  document.querySelectorAll('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
  document.querySelector(`[data-nav=${['manage','review','dump'].includes(r.v)?r.v:'home'}]`)?.setAttribute('aria-current','page');
  if(r.v!=='post')editing=null;
+ if(r.v!=='dump'&&REC.on)recStop(true);
  document.getElementById('fab').style.display=r.v==='dump'?'none':'';
  if(!S.ready){if(S.err)app.innerHTML=`<div class="empty"><p>${esc(S.err)}</p><button class="btn primary" type="button" data-act="retry">Try again</button></div>`;else if(S.slow)skeleton();return}
  const q=qEl.value.trim();
@@ -584,6 +615,7 @@ app.addEventListener('click',async e=>{
  if(act==='starter'){t.disabled=true;t.textContent='Adding…';await starter().catch(()=>{});return}
  if(act==='new')return newPost(t.dataset.board);
  if(act==='sort')return sortDump();
+ if(act==='rec'){if(REC.on)recStop();else recStart();return}
  if(act==='file')return fileDump(t);
  if(act==='backdump'){S.dump.items=null;render();const d=document.getElementById('dumpText');if(d){d.focus();d.setSelectionRange(d.value.length,d.value.length)}return}
  if(act==='clear'){qEl.value='';render();qEl.focus();return}
